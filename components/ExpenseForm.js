@@ -1,5 +1,6 @@
 'use client';
-
+import { CATEGORIES } from '@/lib/categories';
+import CategoryIcon from '@/components/CategoryIcon';
 import { useState } from 'react';
 import { formatRupees, parseRupees } from '@/lib/money';
 import { itemTotal } from '@/lib/splitter';
@@ -11,6 +12,7 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
 
   const [title, setTitle] = useState('');
   const [paidBy, setPaidBy] = useState(members[0]?.id ?? '');
+  const [category, setCategory] = useState('other');
   const [splitType, setSplitType] = useState('equal');
   const [amount, setAmount] = useState('');
   const [participantIds, setParticipantIds] = useState(allIds); // for "subset"
@@ -36,7 +38,9 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
     setError('');
     setBusy(true);
 
-    const payload = { title, paidBy, splitType };
+
+  
+    const payload = { title, paidBy, splitType, category };
     if (splitType !== 'itemized') payload.amount = amount;
     if (splitType === 'subset') payload.participantIds = participantIds;
     if (splitType === 'itemized') {
@@ -76,6 +80,24 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
       <div className="field">
         <label htmlFor="title">What was it for?</label>
         <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sumo cab to Tawang" />
+      </div>
+
+      <div className="field">
+        <label>Category</label>
+        <div className="chips">
+          {CATEGORIES.map((c) => (
+            <label className="chip" key={c.id}>
+              <input
+                type="radio"
+                name="category"
+                value={c.id}
+                checked={category === c.id}
+                onChange={() => setCategory(c.id)}
+              />
+              <CategoryIcon id={c.id} size={16} /> {c.label}
+            </label>
+          ))}
+        </div>
       </div>
 
       <div className="field">

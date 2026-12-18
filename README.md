@@ -2,7 +2,7 @@
 
 A web app for splitting trip expenses between friends. Create a trip, add the friends, log who paid for what, and see who owes whom, with the fewest possible payments. Built for the CodeChef VIT Chennai Web Development Recruitment task, "The Arunachal Trip Expense Splitter".
 
-- **Live app:** https://trip-expense-splitter-ten.vercel.app
+- **Live app:** `PASTE-YOUR-VERCEL-LINK-HERE`
 - **Video walkthrough (90 seconds):** `PASTE-YOUR-VIDEO-LINK-HERE`
 - **Repository:** https://github.com/shriramjaju/Trip-Expense-Splitter
 
@@ -14,8 +14,10 @@ A web app for splitting trip expenses between friends. Create a trip, add the fr
   - **Equal split:** divided among every friend on the trip.
   - **Subset split:** divided among the chosen friends only.
 - Everything is saved in a PostgreSQL database through backend API routes, so trips survive reloads and open on any device.
+- Tag each expense with a category (food, travel, stay, tickets or other). Each gets an icon, and the trip shows a spending breakdown by category.
 - Full history of every expense, with delete.
 - Balance dashboard: total trip spend, and for each friend what they paid, their actual share, and their net status (gets money back or owes).
+- Trip summary: average per person, who paid the most, how much is still to settle, and a settle-up progress bar.
 - Responsive layout for laptop and phone.
 
 **Bonus**
@@ -113,7 +115,7 @@ Money columns are integer paise. All tables use UUID primary keys.
 | --- | --- | --- |
 | `trips` | `id`, `name`, `created_at` | One row per trip. |
 | `members` | `id`, `seq`, `trip_id`, `name`, `upi_id`, `created_at` | `seq` keeps a stable display order. Names are unique per trip, case-insensitive. `upi_id` is optional. |
-| `expenses` | `id`, `seq`, `trip_id`, `title`, `paid_by`, `split_type`, `total_paise`, `shares`, `items`, `created_at` | `split_type` is `equal`, `subset` or `itemized`. `shares` is JSON, `{ memberId: paise }`, and adds up to `total_paise`. `items` is JSON and only used by itemized bills. |
+| `expenses` | `id`, `seq`, `trip_id`, `title`, `category`, `paid_by`, `split_type`, `total_paise`, `shares`, `items`, `created_at` | `category` is `food`, `travel`, `stay`, `tickets` or `other` (default `other`), enforced by a check constraint. `split_type` is `equal`, `subset` or `itemized`. `shares` is JSON, `{ memberId: paise }`, and adds up to `total_paise`. `items` is JSON and only used by itemized bills. |
 | `settlements` | `id`, `seq`, `trip_id`, `from_member`, `to_member`, `amount_paise`, `created_at` | A repayment already made. `from_member` and `to_member` must differ. `amount_paise` must be above zero. |
 
 Design decisions:
@@ -134,6 +136,8 @@ All routes are in `app/api`. The browser never talks to the database directly.
 | `POST` | `/api/trips/:id/settlements` | Record a repayment ("Mark as paid"). |
 | `PATCH` | `/api/trips/:id/members/:memberId` | Save a friend's UPI ID. |
 
+**The server validates the category** against the fixed list and rejects anything else.
+
 **The server recomputes every share.** The browser sends only the raw inputs (who paid, amount, who took part, items); the API runs the same split functions and stores the result. A tampered request cannot store wrong shares.
 
 ## Edge cases handled
@@ -146,6 +150,8 @@ All routes are in `app/api`. The browser never talks to the database directly.
 - **Duplicate friend names** in one trip (case-insensitive) are blocked by the database.
 - **Partial repayments** are supported; the settlement plan recalculates from what is still owed.
 - **Everyone settled:** the app says so instead of showing an empty list.
+- **Category breakdown is exact:** the spending bar is drawn from the real paise totals per category. Only the printed percentages are rounded, for display, so they can add up to 99 or 101.
+- **Older expenses without a category** show as "Other", because the column defaults to `other`.
 
 ## Run it locally
 
@@ -189,9 +195,10 @@ app/
   page.js                   Home: create a trip
   trip/[id]/                Trip pages: Balances, Add, Settle up, History, UPI
   api/trips/...             Backend API routes
-components/                 TripShell, TripSidebar, ExpenseForm, SettlementPlan, ...
+components/                 TripShell, TripSidebar, ExpenseForm, SettlementPlan, CategoryIcon, ...
 lib/
   money.js                  Paise parsing, formatting, rounding
+  categories.js             Expense categories and per-category totals
   splitter.js               The splitting maths and settlement plan
   upi.js                    UPI payment link builder
   db.js                     Supabase client (server only)

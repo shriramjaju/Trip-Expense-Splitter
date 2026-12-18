@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { computeSummary } from '@/lib/splitter';
 import TripSidebar from '@/components/TripSidebar';
 
+
 const TripContext = createContext(null);
 
 // Pages call useTrip() to get the shared trip data.
@@ -91,6 +92,7 @@ export default function TripShell({ tripId, children }) {
       shares: e.shares,
       items: e.items,
       createdAt: e.created_at,
+      category: e.category ?? 'other',
     }));
     const settlements = data.settlements.map((s) => ({
       fromMember: s.from_member,

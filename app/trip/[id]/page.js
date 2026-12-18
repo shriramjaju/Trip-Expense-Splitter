@@ -2,7 +2,14 @@
 
 import { useTrip } from '@/components/TripShell';
 import BalanceCards from '@/components/BalanceCards';
+import CategoryIcon from '@/components/CategoryIcon';
+import { categoryOf } from '@/lib/categories';
 import { formatRupees } from '@/lib/money';
+
+function shortDate(raw) {
+  if (!raw) return '';
+  return new Date(raw).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
 
 export default function BalancesPage() {
   const { summary, expenses, data } = useTrip();
@@ -37,15 +44,26 @@ export default function BalancesPage() {
         {recent.length === 0 ? (
           <p className="muted">No expenses yet. Add the first one from the Add tab.</p>
         ) : (
-          recent.map((e) => (
-            <div className="line" key={e.id}>
-              <span>
-                {e.title}
-                <small>Paid by {names[e.paidBy]}</small>
-              </span>
-              <strong>{formatRupees(e.totalPaise)}</strong>
-            </div>
-          ))
+          recent.map((e) => {
+            const cat = categoryOf(e.category);
+            return (
+              <div className="line" key={e.id}>
+                <span className="line-main">
+                  <span className="cat-ico" style={{ background: cat.color + '22', color: cat.color }}>
+                    <CategoryIcon id={cat.id} size={18} />
+                  </span>
+                  <span>
+                    {e.title}
+                    <small>
+                      Paid by {names[e.paidBy]}
+                      {shortDate(e.createdAt) ? ` on ${shortDate(e.createdAt)}` : ''}
+                    </small>
+                  </span>
+                </span>
+                <strong>{formatRupees(e.totalPaise)}</strong>
+              </div>
+            );
+          })
         )}
       </section>
     </div>

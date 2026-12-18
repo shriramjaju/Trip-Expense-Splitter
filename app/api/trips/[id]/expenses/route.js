@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { parseRupees } from '@/lib/money';
 import { computeExpense } from '@/lib/splitter';
+import { CATEGORY_IDS } from '@/lib/categories';
 
 const fail = (message, status = 400) => NextResponse.json({ error: message }, { status });
 
@@ -25,6 +26,8 @@ export async function POST(request, { params }) {
   const title = String(body.title ?? '').trim();
   if (!title) return fail('Title is required');
   if (!memberIds.includes(body.paidBy)) return fail('Choose who paid');
+  const category = body.category ?? 'other';
+  if (!CATEGORY_IDS.includes(category)) return fail('Pick a valid category');
 
   // Turn the browser's data into the shape computeExpense expects (all in paise).
   let input;
@@ -64,6 +67,7 @@ export async function POST(request, { params }) {
     .insert({
       trip_id: tripId,
       title,
+      category,
       paid_by: body.paidBy,
       split_type: input.splitType,
       total_paise: totalPaise,

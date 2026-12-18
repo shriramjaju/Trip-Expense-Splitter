@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useTrip } from '@/components/TripShell';
 import Avatar from '@/components/Avatar';
 import { formatRupees } from '@/lib/money';
+import { categoryTotals } from '@/lib/categories';
+import CategoryIcon from '@/components/CategoryIcon';
 
 export default function TripSidebar() {
   const { summary, expenses, data } = useTrip();
@@ -28,6 +30,7 @@ export default function TripSidebar() {
   );
   const totalToPay = settledPaise + pendingPaise;
   const pct = totalToPay ? Math.round((settledPaise * 100) / totalToPay) : 0;
+  const byCategory = categoryTotals(expenses);
 
   async function copyLink() {
     try {
@@ -93,6 +96,27 @@ export default function TripSidebar() {
           {copied ? 'Link copied' : 'Copy trip link'}
         </button>
       </section>
+
+      {byCategory.length > 0 && (
+        <section className="side-card">
+          <h2>Spending by category</h2>
+          <div className="cat-bar">
+            {byCategory.map((c) => (
+              <span key={c.id} title={c.label} style={{ flex: c.totalPaise, background: c.color }} />
+            ))}
+          </div>
+          {byCategory.map((c) => (
+            <div className="cat-row" key={c.id}>
+              <span className="cat-ico" style={{ background: c.color + '22', color: c.color }}>
+                <CategoryIcon id={c.id} size={16} />
+              </span>
+              <span className="cat-name">{c.label}</span>
+              <span className="cat-pct">{Math.round((c.totalPaise * 100) / summary.totalPaise)}%</span>
+              <strong>{formatRupees(c.totalPaise)}</strong>
+            </div>
+          ))}
+        </section>
+      )}
     </aside>
   );
 }
