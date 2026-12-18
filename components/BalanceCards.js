@@ -1,33 +1,28 @@
+import Avatar from '@/components/Avatar';
 import { formatRupees } from '@/lib/money';
 
-// One card per friend: what they paid, their actual share, and their status.
+// One row per friend: who they are, what they paid and owe, and where they stand.
 export default function BalanceCards({ rows }) {
   return (
-    <div className="grid">
+    <div>
       {rows.map((r) => {
         const balance = r.balancePaise;
-        const status =
-          balance > 0 ? `Gets back ${formatRupees(balance)}`
-          : balance < 0 ? `Owes ${formatRupees(-balance)}`
-          : 'Settled up';
         const tone = balance > 0 ? 'pos' : balance < 0 ? 'neg' : '';
+        const label = balance > 0 ? 'Gets back' : balance < 0 ? 'Owes' : 'Settled up';
 
         return (
-          <div className="stat" key={r.id}>
-            <div className="name">{r.name}</div>
-            <div className="line"><span className="muted">Paid</span><span>{formatRupees(r.paidPaise)}</span></div>
-            <div className="line"><span className="muted">Share</span><span>{formatRupees(r.sharePaise)}</span></div>
-            {(r.sentPaise > 0 || r.receivedPaise > 0) && (
-              <div className="line">
-                <span className="muted">Repaid</span>
-                <span>
-                  {r.sentPaise > 0 && `sent ${formatRupees(r.sentPaise)}`}
-                  {r.sentPaise > 0 && r.receivedPaise > 0 && ', '}
-                  {r.receivedPaise > 0 && `got ${formatRupees(r.receivedPaise)}`}
-                </span>
+          <div className="friend" key={r.id}>
+            <Avatar name={r.name} />
+            <div className="friend-main">
+              <div className="friend-name">{r.name}</div>
+              <div className="muted">
+                Paid {formatRupees(r.paidPaise)}, share {formatRupees(r.sharePaise)}
               </div>
-            )}
-            <div className={`net ${tone}`}>{status}</div>
+            </div>
+            <div className="friend-amt">
+              <small>{label}</small>
+              {balance !== 0 && <strong className={tone}>{formatRupees(Math.abs(balance))}</strong>}
+            </div>
           </div>
         );
       })}

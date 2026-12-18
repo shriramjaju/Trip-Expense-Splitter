@@ -1,68 +1,97 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
+  const router = useRouter();
+  const [tripName, setTripName] = useState('');
+  const [friends, setFriends] = useState(['', '']); // start with 2 empty boxes
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const setFriend = (index, value) =>
+    setFriends(friends.map((f, i) => (i === index ? value : f)));
+  const addFriend = () => setFriends([...friends, '']);
+  const removeFriend = (index) => setFriends(friends.filter((_, i) => i !== index));
+
+  async function createTrip(event) {
+    event.preventDefault();
+    setError('');
+    setBusy(true);
+
+    const response = await fetch('/api/trips', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: tripName,
+        members: friends.map((name) => ({ name })),
+      }),
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      setError(data.error ?? 'Something went wrong');
+      setBusy(false);
+      return;
+    }
+    router.push(`/trip/${data.trip.id}`); // go to the trip page
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.js</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="page-bg theme-home">
+      <main className="container narrow">
+        <header className="trip-head">
+          <h1>Trip expense splitter</h1>
+          <p className="muted">
+            Add the friends on your trip, log who paid for what, and see the fewest payments that settle everyone up.
           </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+        </header>
+
+        <form className="card" onSubmit={createTrip}>
+          <h2>New trip</h2>
+          {error && <div className="error">{error}</div>}
+
+          <div className="field">
+            <label htmlFor="tripName">Trip name</label>
+            <input
+              id="tripName"
+              value={tripName}
+              onChange={(e) => setTripName(e.target.value)}
+              placeholder="Arunachal Pradesh trip"
             />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+          </div>
+
+          <label>Friends</label>
+          {friends.map((name, index) => (
+            <div className="row" key={index}>
+              <input
+                value={name}
+                onChange={(e) => setFriend(index, e.target.value)}
+                placeholder={`Friend ${index + 1}`}
+                aria-label={`Friend ${index + 1} name`}
+              />
+              {friends.length > 2 && (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-small"
+                  onClick={() => removeFriend(index)}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+
+          <div className="row">
+            <button type="button" className="btn btn-secondary" onClick={addFriend}>
+              Add friend
+            </button>
+            <button type="submit" className="btn" disabled={busy}>
+              {busy ? 'Creating...' : 'Create trip'}
+            </button>
+          </div>
+        </form>
       </main>
     </div>
   );

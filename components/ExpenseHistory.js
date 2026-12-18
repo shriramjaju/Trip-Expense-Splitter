@@ -2,7 +2,7 @@
 
 import { formatRupees } from '@/lib/money';
 
-const LABELS = { equal: 'Equal split', subset: 'Subset split', itemized: 'Itemized bill' };
+const LABELS = { equal: '👥 Equal split', subset: '🎯 Subset split', itemized: '🍽️ Itemized bill' };
 
 // The complete log: who paid for what, and each person's share.
 export default function ExpenseHistory({ tripId, expenses, names, onChanged }) {
