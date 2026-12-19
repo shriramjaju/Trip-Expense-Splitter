@@ -85,6 +85,7 @@ export default function TripShell({ tripId, children }) {
     if (!data) return null;
     const expenses = data.expenses.map((e) => ({
       id: e.id,
+      seq: e.seq,
       title: e.title,
       paidBy: e.paid_by,
       splitType: e.split_type,

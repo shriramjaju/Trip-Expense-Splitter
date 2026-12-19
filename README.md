@@ -2,7 +2,7 @@
 
 A web app for splitting trip expenses between friends. Create a trip, add the friends, log who paid for what, and see who owes whom, with the fewest possible payments. Built for the CodeChef VIT Chennai Web Development Recruitment task, "The Arunachal Trip Expense Splitter".
 
-- **Live app:** `PASTE-YOUR-VERCEL-LINK-HERE`
+- **Live app:** https://trip-expense-splitter-ten.vercel.app
 - **Video walkthrough (90 seconds):** `PASTE-YOUR-VIDEO-LINK-HERE`
 - **Repository:** https://github.com/shriramjaju/Trip-Expense-Splitter
 

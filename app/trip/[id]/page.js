@@ -5,6 +5,7 @@ import BalanceCards from '@/components/BalanceCards';
 import CategoryIcon from '@/components/CategoryIcon';
 import { categoryOf } from '@/lib/categories';
 import { formatRupees } from '@/lib/money';
+import { newestFirst } from '@/lib/sort';
 
 function shortDate(raw) {
   if (!raw) return '';
@@ -14,7 +15,7 @@ function shortDate(raw) {
 export default function BalancesPage() {
   const { summary, expenses, data } = useTrip();
   const names = Object.fromEntries(data.members.map((m) => [m.id, m.name]));
-  const recent = expenses.slice(-3).reverse();
+  const recent = newestFirst(expenses).slice(0, 3);
 
   return (
     <div className="col">

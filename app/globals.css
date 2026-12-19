@@ -616,3 +616,12 @@ label { display: block; font-weight: 700; font-size: 0.85rem; color: var(--slate
   text-align: right;
   color: #14213d;
 }
+.field-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin: 4px 0 8px;
+}
+
+input[aria-invalid='true'] {
+  border-color: #dc2626;
+}

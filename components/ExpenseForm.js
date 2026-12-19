@@ -1,7 +1,9 @@
 'use client';
-import { CATEGORIES } from '@/lib/categories';
-import CategoryIcon from '@/components/CategoryIcon';
+
 import { useState } from 'react';
+import CategoryIcon from '@/components/CategoryIcon';
+import { CATEGORIES } from '@/lib/categories';
+import { itemErrors, hasErrors } from '@/lib/itemRules';
 import { formatRupees, parseRupees } from '@/lib/money';
 import { itemTotal } from '@/lib/splitter';
 
@@ -16,30 +18,61 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
   const [splitType, setSplitType] = useState('equal');
   const [amount, setAmount] = useState('');
   const [participantIds, setParticipantIds] = useState(allIds); // for "subset"
-  const [items, setItems] = useState([emptyItem()]);            // for "itemized"
+  const [items, setItems] = useState([emptyItem()]); // for "itemized"
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [triedSubmit, setTriedSubmit] = useState(false);
 
   // add the id if it is missing, remove it if it is there
   const toggle = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const updateItem = (index, patch) =>
     setItems(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
 
+  // Errors for the plain amount (equal / selected friends).
+  const amountText = amount.trim();
+  let amountError = '';
+  if (amountText !== '') {
+    const paise = parseRupees(amountText);
+    if (paise === null) amountError = 'Use a number like 250 or 250.50 (at most 2 decimal places)';
+    else if (paise === 0) amountError = 'Amount must be above zero';
+  } else if (triedSubmit) {
+    amountError = 'Enter an amount';
+  }
+
+  // Errors for each itemized row. An empty untouched row only complains after a submit attempt.
+  const rowErrors = items.map((item) => {
+    const errors = itemErrors(item);
+    const untouched = item.price === '' && !triedSubmit;
+    if (untouched) delete errors.price;
+    return errors;
+  });
+  const itemsInvalid = items.some((item) => hasErrors(itemErrors(item)));
+
   // Live preview of the bill total including GST (same function the server uses).
-  const previewTotal = items.reduce((sum, item) => {
-    const price = parseRupees(item.price);
-    const gst = Number(item.gstPercent || 0);
-    if (!price || !Number.isFinite(gst)) return sum;
-    return sum + itemTotal({ pricePaise: price, gstBps: Math.round(gst * 100) }).totalPaise;
-  }, 0);
+  // If any row is invalid we do not show a total at all, rather than a wrong one.
+  const previewTotal = itemsInvalid
+    ? null
+    : items.reduce((sum, item) => {
+        const price = parseRupees(item.price);
+        const gst = item.gstPercent === '' ? 0 : Number(item.gstPercent);
+        return sum + itemTotal({ pricePaise: price, gstBps: Math.round(gst * 100) }).totalPaise;
+      }, 0);
 
   async function submit(event) {
     event.preventDefault();
     setError('');
+    setTriedSubmit(true);
+
+    if (splitType === 'itemized' && itemsInvalid) {
+      setError('Fix the highlighted items before saving');
+      return;
+    }
+    if (splitType !== 'itemized' && !parseRupees(amount)) {
+      setError('Enter a valid amount before saving');
+      return;
+    }
+
     setBusy(true);
-
-
-  
     const payload = { title, paidBy, splitType, category };
     if (splitType !== 'itemized') payload.amount = amount;
     if (splitType === 'subset') payload.participantIds = participantIds;
@@ -67,19 +100,26 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
     // success: clear the form and refresh the page data
     setTitle('');
     setAmount('');
+    setCategory('other');
     setParticipantIds(allIds);
     setItems([emptyItem()]);
+    setTriedSubmit(false);
     onAdded();
   }
 
   return (
-    <form className="card" onSubmit={submit}>
+    <form className="card" onSubmit={submit} noValidate>
       <h2>Add expense</h2>
       {error && <div className="error">{error}</div>}
 
       <div className="field">
         <label htmlFor="title">What was it for?</label>
-        <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sumo cab to Tawang" />
+        <input
+          id="title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Sumo cab to Tawang"
+        />
       </div>
 
       <div className="field">
@@ -104,7 +144,9 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
         <label htmlFor="paidBy">Who paid?</label>
         <select id="paidBy" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
           {members.map((m) => (
-            <option key={m.id} value={m.id}>{m.name}</option>
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
           ))}
         </select>
       </div>
@@ -130,7 +172,15 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
       {splitType !== 'itemized' && (
         <div className="field">
           <label htmlFor="amount">Amount (₹)</label>
-          <input id="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="900" />
+          <input
+            id="amount"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="900"
+            aria-invalid={amountError ? 'true' : undefined}
+          />
+          {amountError && <div className="field-error">{amountError}</div>}
         </div>
       )}
 
@@ -169,10 +219,31 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
                 )}
               </div>
               <div className="grid" style={{ margin: '8px 0' }}>
-                <input placeholder="Item name" value={item.name} onChange={(e) => updateItem(index, { name: e.target.value })} aria-label="Item name" />
-                <input placeholder="Price (₹, before GST)" inputMode="decimal" value={item.price} onChange={(e) => updateItem(index, { price: e.target.value })} aria-label="Item price" />
-                <input placeholder="GST %" inputMode="decimal" value={item.gstPercent} onChange={(e) => updateItem(index, { gstPercent: e.target.value })} aria-label="GST percent" />
+                <input
+                  placeholder="Item name"
+                  value={item.name}
+                  onChange={(e) => updateItem(index, { name: e.target.value })}
+                  aria-label="Item name"
+                />
+                <input
+                  placeholder="Price (₹, before GST)"
+                  inputMode="decimal"
+                  value={item.price}
+                  onChange={(e) => updateItem(index, { price: e.target.value })}
+                  aria-label="Item price"
+                  aria-invalid={rowErrors[index].price ? 'true' : undefined}
+                />
+                <input
+                  placeholder="GST %"
+                  inputMode="decimal"
+                  value={item.gstPercent}
+                  onChange={(e) => updateItem(index, { gstPercent: e.target.value })}
+                  aria-label="GST percent"
+                  aria-invalid={rowErrors[index].gst ? 'true' : undefined}
+                />
               </div>
+              {rowErrors[index].price && <div className="field-error">Price: {rowErrors[index].price}</div>}
+              {rowErrors[index].gst && <div className="field-error">GST: {rowErrors[index].gst}</div>}
               <div className="muted">Who had this?</div>
               <div className="chips">
                 {members.map((m) => (
@@ -189,10 +260,18 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
             </div>
           ))}
           <div className="between">
-            <button type="button" className="btn btn-secondary btn-small" onClick={() => setItems([...items, emptyItem()])}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => setItems([...items, emptyItem()])}
+            >
               + Add item
             </button>
-            <strong>Bill total with GST: {formatRupees(previewTotal)}</strong>
+            <strong>
+              {previewTotal === null
+                ? 'Fix the items above to see the total'
+                : `Bill total with GST: ${formatRupees(previewTotal)}`}
+            </strong>
           </div>
         </div>
       )}
