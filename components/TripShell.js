@@ -1,5 +1,5 @@
 'use client';
-
+import { rememberTrip } from '@/lib/recentTrips';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -79,6 +79,11 @@ export default function TripShell({ tripId, children }) {
   useEffect(() => {
     load();
   }, [load]);
+
+    // Remember this trip on this device so it shows up under "Your trips" on the home page.
+  useEffect(() => {
+    if (data) rememberTrip(tripId, data.trip.name);
+  }, [data, tripId]);
 
   // Database rows use snake_case; our math uses camelCase. Convert, then compute.
   const view = useMemo(() => {

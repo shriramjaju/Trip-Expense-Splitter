@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import RecentTrips from '@/components/RecentTrips';
 
 export default function Home() {
   const router = useRouter();
@@ -92,6 +93,8 @@ export default function Home() {
             </button>
           </div>
         </form>
+
+        <RecentTrips />
       </main>
     </div>
   );

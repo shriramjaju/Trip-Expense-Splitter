@@ -58,11 +58,22 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
         return sum + itemTotal({ pricePaise: price, gstBps: Math.round(gst * 100) }).totalPaise;
       }, 0);
 
+  // "Other" asks what it was for; every other category uses its own name as the title.
+  const titleNeeded = category === 'other';
+  const titleError = triedSubmit && titleNeeded && !title.trim() ? 'Say what it was for' : '';
+
   async function submit(event) {
     event.preventDefault();
     setError('');
     setTriedSubmit(true);
 
+    const categoryLabel = CATEGORIES.find((c) => c.id === category)?.label ?? 'Expense';
+    const finalTitle = titleNeeded ? title.trim() : categoryLabel;
+
+    if (!finalTitle) {
+      setError('Say what the expense was for');
+      return;
+    }
     if (splitType === 'itemized' && itemsInvalid) {
       setError('Fix the highlighted items before saving');
       return;
@@ -73,7 +84,7 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
     }
 
     setBusy(true);
-    const payload = { title, paidBy, splitType, category };
+    const payload = { title: finalTitle, paidBy, splitType, category };
     if (splitType !== 'itemized') payload.amount = amount;
     if (splitType === 'subset') payload.participantIds = participantIds;
     if (splitType === 'itemized') {
@@ -113,16 +124,6 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
       {error && <div className="error">{error}</div>}
 
       <div className="field">
-        <label htmlFor="title">What was it for?</label>
-        <input
-          id="title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Sumo cab to Tawang"
-        />
-      </div>
-
-      <div className="field">
         <label>Category</label>
         <div className="chips">
           {CATEGORIES.map((c) => (
@@ -139,6 +140,20 @@ export default function ExpenseForm({ tripId, members, onAdded }) {
           ))}
         </div>
       </div>
+
+      {titleNeeded && (
+        <div className="field">
+          <label htmlFor="title">What was it for?</label>
+          <input
+            id="title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Sumo cab to Tawang"
+            aria-invalid={titleError ? 'true' : undefined}
+          />
+          {titleError && <div className="field-error">{titleError}</div>}
+        </div>
+      )}
 
       <div className="field">
         <label htmlFor="paidBy">Who paid?</label>
