@@ -1,11 +1,12 @@
 'use client';
-import { rememberTrip } from '@/lib/recentTrips';
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { computeSummary } from '@/lib/splitter';
+import PageQuote from '@/components/PageQuote';
 import TripSidebar from '@/components/TripSidebar';
-
+import { rememberTrip } from '@/lib/recentTrips';
+import { computeSummary } from '@/lib/splitter';
 
 const TripContext = createContext(null);
 
@@ -80,7 +81,7 @@ export default function TripShell({ tripId, children }) {
     load();
   }, [load]);
 
-    // Remember this trip on this device so it shows up under "Your trips" on the home page.
+  // Remember this trip on this device so it shows up under "Your trips" on the home page.
   useEffect(() => {
     if (data) rememberTrip(tripId, data.trip.name);
   }, [data, tripId]);
@@ -131,7 +132,7 @@ export default function TripShell({ tripId, children }) {
 
   const base = `/trip/${tripId}`;
 
-  // Which tab are we on? It decides the page colour.
+  // Which tab are we on? It decides the page colour and the tip at the bottom.
   const section = pathname.replace(base, '').replace('/', '');
   const theme = ['add', 'settle', 'history', 'upi'].includes(section) ? section : 'balances';
 
@@ -183,6 +184,8 @@ export default function TripShell({ tripId, children }) {
             <TripSidebar />
             <div className="trip-main">{children}</div>
           </div>
+
+          <PageQuote theme={theme} />
 
           <p className="muted sheet-note">
             Anyone with this page's link can view and edit this trip. Share it only with your group.

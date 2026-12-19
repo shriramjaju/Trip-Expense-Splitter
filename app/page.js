@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import PageQuote from '@/components/PageQuote';
 import RecentTrips from '@/components/RecentTrips';
 
 export default function Home() {
@@ -95,6 +96,7 @@ export default function Home() {
         </form>
 
         <RecentTrips />
+        <PageQuote theme="home" />
       </main>
     </div>
   );
