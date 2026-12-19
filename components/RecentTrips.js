@@ -19,19 +19,21 @@ export default function RecentTrips() {
   }
 
   return (
-    <section className="card">
+    <section className="card recent-trips">
       <h2>Your trips</h2>
       <p className="muted">Trips you opened on this device.</p>
-      {trips.map((t) => (
-        <div className="line" key={t.id}>
-          <Link href={`/trip/${t.id}`}>
-            <strong>{t.name}</strong>
-          </Link>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => hide(t.id)}>
-            Hide
-          </button>
-        </div>
-      ))}
+      <div className="trip-list">
+        {trips.map((t) => (
+          <div className="trip-row" key={t.id}>
+            <Link href={`/trip/${t.id}`} className="trip-link">
+              {t.name}
+            </Link>
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => hide(t.id)}>
+              Hide
+            </button>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
