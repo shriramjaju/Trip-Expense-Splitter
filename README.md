@@ -1,76 +1,144 @@
 # Trip Expense Splitter
 
-Split trip expenses between friends and see the fewest payments that settle everyone up. Built for the CodeChef VIT Chennai Web Development Recruitment task.
+A simple web app to manage and split expenses when travelling with friends.
 
-- **Live app:** https://trip-expense-splitter-ten.vercel.app
-- **Video walkthrough:** `PASTE-YOUR-VIDEO-LINK-HERE`
-- **Stack:** Next.js (App Router) and React, Next.js API routes, PostgreSQL on Supabase, `qrcode.react`, hosted on Vercel.
+I built this project as part of the **CodeChef VIT Chennai Web Development Recruitment Task**. The idea was to make it easier to keep track of shared expenses, calculate everyone's share and figure out who needs to pay whom.
 
-## Features
+**Live Website:** https://trip-expense-splitter-ten.vercel.app
 
-- Create a trip with any number of friends. Trips are shared by link, with no login.
-- Log expenses: equal split, selected friends, or an itemized bill with per-item GST. Each expense has a category (food, travel, stay, tickets, other).
-- Balance dashboard: total spend, and for each friend what they paid, their share and their net balance. Also a category breakdown and settle-up progress.
-- History of every expense, with delete.
-- Settlement plan with the **minimum number of payments**. Mark payments as paid (partial amounts allowed), or pay through a UPI link or QR code.
-- Responsive layout for laptop and phone.
+**Tech Stack:** Next.js, React, PostgreSQL, Supabase and Vercel.
 
-## Splitting formulas
+## What can you do with it?
 
-All money is an **integer number of paise** (₹1 = 100 paise), so no paisa is ever created or lost.
+- Create a trip and add friends without needing to sign up.
+- Share the trip with others using a link.
+- Add expenses and choose how they should be split (equally, between selected members or item-wise).
+- Add GST to individual items when splitting a bill.
+- Check how much each person has paid and how much they owe.
+- View all previous expenses and delete them if needed.
+- Get a settlement plan that tries to reduce the number of payments between friends.
+- Mark payments as completed, including partial payments.
+- Use UPI links or QR codes to make payments.
+- Access the app from both mobile phones and laptops.
 
-- **Parsing:** typed amounts are read as text, never `parseFloat(x) * 100` (`1.15 * 100` is `114.99999999999999` in JavaScript). More than two decimals, such as `100.999`, is rejected.
-- **Equal and selected-friends split:** `base = floor(total / n)`, `extra = total - base * n`. The first `extra` people pay `base + 1`, the rest pay `base`. Example: ₹100 among 3 is **₹33.34, ₹33.33, ₹33.33**.
-- **Itemized bill:** `tax = round(price * gstBps / 10000)` (5% = 500 basis points, rounded half up). Each item splits only among the friends who had it, so tax follows what each person ate. GST must be 0 to 100.
-- **Balances:** `net = paid - share` (positive: gets money back, negative: owes). After repayments, `balance = net + sent - received`.
-- **Minimum payments:** a group of k people whose balances add up to zero can be settled in k - 1 payments, so `payments = people - number of zero-sum groups`. The app finds the **maximum number of zero-sum groups** with a bitmask dynamic program (exact for up to 14 people with a balance), then settles each group greedily. Beyond 14 people it falls back to plain greedy (biggest debtor pays biggest creditor), which is not always minimal.
+## How expense splitting works
 
-Example: Ana ₹8, Ben ₹7, Cal ₹5 owe; Dev is owed ₹12, Esha ₹8. Greedy needs 4 payments. This method finds the groups {Ana, Esha} and {Ben, Cal, Dev}, so it needs 3. It is covered by a test.
+There were a few things I had to consider while implementing the expense calculations.
 
-## Database schema
+### 1. Handling money
 
-Money columns are integer paise. The full SQL is in [`supabase/schema.sql`](supabase/schema.sql).
+JavaScript floating-point calculations can sometimes produce inaccurate results. To avoid this, I store and calculate all amounts in paise instead of rupees.
 
-| Table | Main columns |
-| --- | --- |
-| `trips` | `id`, `name`, `created_at` |
-| `members` | `id`, `trip_id`, `name` (unique per trip, case-insensitive), `upi_id` |
-| `expenses` | `id`, `trip_id`, `title`, `category`, `paid_by`, `split_type` (`equal`, `subset`, `itemized`), `total_paise`, `shares` (JSON `{memberId: paise}`, sums to the total), `items` (JSON, itemized only), `created_at` |
-| `settlements` | `id`, `trip_id`, `from_member`, `to_member`, `amount_paise` (> 0), `created_at` |
+For example, ₹1 is stored as 100 paise. I also validate the amount before saving it, so values with more than two decimal places are rejected.
 
-`shares` is stored, not recomputed, so history never changes if the trip changes later. The server recomputes every share from the raw inputs, so a tampered request cannot save wrong numbers.
+### 2. Splitting expenses
 
-## Edge cases handled
+For equal splits, the total amount is divided among the selected members. If there is a remainder, the extra paise are distributed one by one.
 
-- Odd splits (₹100 among 3) never lose or create a paisa; shares are checked to add up to the total.
-- The payer does not have to share the expense.
-- Invalid input (negative or over-100 GST, more than two decimals, empty amount) shows an error in the form and is rejected again by the API. It is never shown as ₹0.
-- Partial repayments reduce what is still owed, and the plan recalculates.
-- Duplicate friend names in one trip are blocked.
-- Newest expenses come first, ordered by the database's `seq` counter even if two are saved in the same moment.
-- When everyone is settled, the app says so instead of showing an empty list.
+For example, ₹100 split between 3 people becomes:
 
-## Run it locally
+- Person 1: ₹33.34
+- Person 2: ₹33.33
+- Person 3: ₹33.33
+
+The same approach is used for expenses shared by selected members.
+
+### 3. Item-wise splitting and GST
+
+For itemized bills, each person pays only for the items assigned to them. GST is calculated separately for each item and included in the final share.
+
+This is useful when everyone orders different things at a restaurant.
+
+### 4. Settling balances
+
+The app calculates everyone's net balance using the amount they paid and their actual share of the expenses.
+
+It then generates a settlement plan to reduce the number of transactions needed to settle the trip.
+
+I used a bitmask dynamic programming approach to find the maximum number of zero-sum groups for up to 14 members with non-zero balances. For larger groups, the app uses a greedy approach instead.
+
+## Database structure
+
+The project uses Supabase with PostgreSQL.
+
+There are four main tables:
+
+| Table | Purpose |
+|---|---|
+| `trips` | Stores trip details |
+| `members` | Stores the people added to a trip |
+| `expenses` | Stores expense details and individual shares |
+| `settlements` | Stores payments made between members |
+
+All monetary values are stored as integer paise.
+
+I also store the calculated shares when an expense is created. This prevents older expense records from changing if trip details are modified later.
+
+The database setup is available in `supabase/schema.sql`.
+
+## Edge cases I handled
+
+While working on the project, I also considered situations that could cause incorrect calculations or unexpected behaviour.
+
+- Splitting amounts that don't divide equally.
+- Allowing someone to pay for an expense without being part of its split.
+- Preventing duplicate member names within a trip.
+- Rejecting invalid amounts and GST values.
+- Handling partial repayments.
+- Updating the settlement plan after a payment.
+- Keeping expenses in the correct order, even when they are created at nearly the same time.
+- Showing a proper message when everyone has settled their balances.
+
+## Running the project locally
+
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/shriramjaju/Trip-Expense-Splitter.git
+
 cd Trip-Expense-Splitter
+```
+
+**2. Install dependencies**
+
+```bash
 npm install
 ```
 
-1. In a free [Supabase](https://supabase.com) project, run `supabase/schema.sql` in the SQL Editor.
-2. Create `.env.local` in the project root:
+**3. Set up Supabase**
 
-```
+- Create a Supabase project.
+- Open its SQL Editor.
+- Run the SQL script from `supabase/schema.sql`.
+
+**4. Add environment variables**
+
+Create a `.env.local` file in the root directory:
+
+```env
 SUPABASE_URL=https://YOUR-PROJECT-ID.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your-secret-key
 ```
 
-3. `npm run dev`, then open http://localhost:3000. Run `npm test` for the tests.
+Keep the service role key private. It should only be used on the server side.
 
-The secret key is used only in server-side API routes and is never committed (`.env*` is git-ignored). Row level security is on with no policies, so the public key cannot read or write anything.
+**5. Start the development server**
 
-## Notes
+```bash
+npm run dev
+```
 
-- Anyone with a trip's link can view and edit it. A "Your trips" list on the home page remembers trips opened on that device.
-- The UPI link (`upi://pay?...`) opens a UPI app on a phone; on a laptop use the QR code.
+Open `http://localhost:3000` in your browser.
+
+To run the tests:
+
+```bash
+npm test
+```
+
+## A few things to know
+
+- Anyone who has a trip link can view and edit that trip.
+- The home page remembers previously opened trips on the same device.
+- UPI payment links work best on phones with a UPI app installed.
+- A QR code is also available for making payments from another device.
