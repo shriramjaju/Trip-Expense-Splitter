@@ -15,7 +15,7 @@ const sans = Plus_Jakarta_Sans({
   weight: ['400', '500', '600', '700', '800'],
 });
 
-// Fonts used only for the quote at the bottom of each page.
+// Fonts used only for the tip at the bottom of each page.
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', style: ['italic'] });
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair', style: ['italic'] });
 const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat' });
@@ -25,18 +25,11 @@ const dancing = Dancing_Script({ subsets: ['latin'], variable: '--font-dancing' 
 
 export const metadata = {
   title: 'Trip expense splitter',
+  description: 'Split trip expenses between friends and see the fewest payments that settle everyone up.',
 };
 
 export default function RootLayout({ children }) {
-  const fontVariables = [
-    sans,
-    fraunces,
-    playfair,
-    caveat,
-    lora,
-    sourceSerif,
-    dancing,
-  ]
+  const fontVariables = [sans, fraunces, playfair, caveat, lora, sourceSerif, dancing]
     .map((font) => font.variable)
     .join(' ');
 
